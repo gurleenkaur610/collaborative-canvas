@@ -1,75 +1,111 @@
-# React + TypeScript + Vite
+# Real-Time Collaborative Canvas
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A real-time collaborative drawing platform that allows multiple users to draw together in shared rooms, with synchronized drawing actions, undo/redo functionality, persistent storage, and horizontally scalable WebSocket communication.
 
-Currently, two official plugins are available:
+## 🚀 Tech Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+**Frontend**
+- React
+- TypeScript
+- Vite
+- Socket.IO Client
 
-## React Compiler
+**Backend**
+- Node.js
+- Fastify
+- Socket.IO
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+**Database & Scaling**
+- PostgreSQL
+- Redis
+- Socket.IO Redis Adapter
 
-## Expanding the ESLint configuration
+**Performance Testing**
+- Artillery
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## ✨ Features
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- Real-time collaborative freehand drawing
+- Multiple independent drawing rooms
+- Live synchronization across connected users
+- Drawing color and brush-size controls
+- Undo and redo functionality
+- Clear canvas functionality
+- PostgreSQL-based drawing persistence
+- Drawing history restoration after refresh
+- Redis-based cross-server communication
+- Support for multiple backend instances
+- Drawing latency measurement
+- Input validation and error handling
+- Client reconnection and drawing recovery
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## 🏗️ Architecture
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```text
+React + TypeScript Frontend
+          |
+          | Socket.IO
+          |
+     Node.js Backend
+       /         \
+      /           \
+PostgreSQL       Redis
+ Database       Pub/Sub
+                    |
+              Socket.IO
+                Adapter
+                    |
+             Backend Instances
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## 📊 Performance & Load Testing
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+Load testing was performed using Artillery with simulated Socket.IO clients.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+### 200 Virtual User Test
 
-```
+| Metric | Result |
+|---|---:|
+| Virtual users created | 200 |
+| Virtual users completed | 200 |
+| Failed users | 0 |
+| Socket.IO emits | 400 |
+| Mean emit response time | 0.2 ms |
+| Median emit response time | 0.2 ms |
+| 95th percentile | 0.4 ms |
+| 99th percentile | 0.7 ms |
+| Maximum emit response time | 2 ms |
+| Total test duration | 23 seconds |
+
+### Test Environment
+
+- Local development environment
+- Dell Latitude 5420
+- PostgreSQL and Redis running locally
+- Artillery targeting backend port 3001
+
+**Important:** These are local simulated-client results. Artillery's Socket.IO emit response time is not the same as end-to-end drawing latency or real-world network latency.
+
+The 200-user test completed without failed virtual users, and the laptop remained responsive.
+
+## 🧪 Additional Testing
+
+The application was also tested for:
+
+- Cross-server drawing synchronization
+- Room isolation
+- Undo/redo synchronization
+- Drawing persistence after refresh
+- Clear canvas synchronization
+- Reconnection and history recovery
+- Multiple simultaneous browser sessions
+
+## 💻 Project Goal
+
+To build a scalable real-time collaborative drawing system using event-driven communication, persistent storage, and Redis-based horizontal scaling.
+
+## 👩‍💻 Developer
+
+**Gurleen Kaur**
+
+GitHub: [github.com/gurleenkaur610](https://github.com/gurleenkaur610)

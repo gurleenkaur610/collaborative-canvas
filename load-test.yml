@@ -1,0 +1,37 @@
+
+config:
+  target: "http://localhost:3001"
+  phases:
+    - duration: 1
+      arrivalCount: 200
+      name: "200 users drawing test"
+
+  engines:
+    socketio: {}
+
+scenarios:
+  - name: "Collaborative Canvas drawing user"
+    engine: socketio
+    flow:
+      - emit:
+          channel: "joinRoom"
+          data: "load-test-room"
+
+      - think: 1
+
+      - emit:
+          channel: "draw"
+          data:
+            id: "{{ $uuid }}"
+            type: "freehand"
+            points:
+              - x: 10
+                y: 10
+              - x: 50
+                y: 50
+              - x: 100
+                y: 80
+            color: "#2563eb"
+            width: 4
+
+      - think: 20

@@ -1,4 +1,5 @@
-import { useState, useRef } from "react";
+import { useRef, useState, useEffect } from 'react';
+import { io } from 'socket.io-client';
 import './App.css';
 
 type Point = {
@@ -13,7 +14,16 @@ type DrawAction = {
   color: string;
   width: number;
   isDeleted: boolean;
+  sentAt?: number;
 };
+const serverPort =
+  new URLSearchParams(window.location.search).get('server') || '3001';
+
+const socket = io(`http://localhost:${serverPort}`, {
+  autoConnect: false,
+});
+const roomId =
+  new URLSearchParams(window.location.search).get('room') || 'room1';
 
 function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -21,7 +31,116 @@ function App() {
   const [brushSize, setBrushSize] = useState(4);
   const [isDrawing, setIsDrawing] = useState(false);
   const [history, setHistory] = useState<DrawAction[]>([]);
+  const [redoStack, setRedoStack] = useState<DrawAction[]>([]);
   const currentAction = useRef<DrawAction | null>(null);
+
+  // Connect React to the Socket.IO server
+  useEffect(() => {
+socket.on('connect', () => {
+  console.log('Connected to server:', socket.id);
+
+  socket.emit('joinRoom', roomId);;
+  console.log('Requested to join room1');
+});
+  socket.on('connect_error', (error) => {
+    console.log('Connection failed:', error.message);
+  });
+socket.on('draw', (action: DrawAction) => {
+  if (action.sentAt) {
+    const latency = Date.now() - action.sentAt;
+    console.log('Drawing latency:', latency, 'ms');
+  }
+
+  setHistory((previous) => {
+    const updated = [...previous, action];
+    redraw(updated);
+    return updated;
+  });
+});
+// Undo listener
+// Undo listener
+socket.on('undo', (action: DrawAction) => {
+
+  // Save the undone stroke for Redo
+  setRedoStack((previous) => [...previous, action]);
+
+  setHistory((previous) => {
+    const updated = previous.map((item) =>
+      item.id === action.id
+        ? { ...item, isDeleted: true }
+        : item
+    );
+
+    redraw(updated);
+    return updated;
+  });
+});
+
+socket.on('redo', (actionId: string) => {
+
+  // Remove the restored stroke from the Redo Stack
+  setRedoStack((previous) =>
+    previous.filter((action) => action.id !== actionId)
+  );
+
+  setHistory((previous) => {
+    const updated = previous.map((action) =>
+      action.id === actionId
+        ? { ...action, isDeleted: false }
+        : action
+    );
+
+    redraw(updated);
+    return updated;
+  });
+});
+socket.on('clearRedoStack', () => {
+  setRedoStack([]);
+});
+
+// Clear listener
+socket.on('clear', () => {
+  setHistory((previous) => {
+    const updated = previous.map((action) => ({
+      ...action,
+      isDeleted: true,
+    }));
+
+    redraw(updated);
+    return updated;
+  });
+});
+// Load previously saved drawings from PostgreSQL
+socket.on('loadHistory', (actions: DrawAction[]) => {
+  setHistory(actions);
+  setRedoStack([]);
+  redraw(actions);
+
+  console.log('Previous drawings loaded:', actions.length);
+});
+
+socket.on('loadRedoStack', (actions: DrawAction[]) => {
+  setRedoStack(actions);
+  console.log('Redo history restored:', actions.length);
+});
+
+
+  // Start the connection
+  socket.connect();
+
+  return () => {
+    socket.off('connect');
+    socket.off('connect_error');
+    socket.off('draw');
+    socket.off('undo');
+    socket.off('redo');
+    socket.off('clear');
+    socket.off('loadHistory');
+    socket.off('loadRedoStack');
+    // Close the connection during cleanup
+    socket.disconnect();
+  };
+}, []);
 
   function redraw(actions: DrawAction[]) {
     const canvas = canvasRef.current;
@@ -100,49 +219,89 @@ function App() {
     ctx.lineTo(point.x, point.y);
     ctx.stroke();
   }
+function stopDrawing() {
+  const action = currentAction.current;
 
-  function stopDrawing() {
-    const action = currentAction.current;
+  if (!isDrawing || !action) return;
 
-    if (!isDrawing || !action) return;
+  currentAction.current = null;
+  setIsDrawing(false);
+  setRedoStack([]);
 
-    currentAction.current = null;
-    setIsDrawing(false);
+  // Save the drawing
+  setHistory((previous) => {
+    const updated = [...previous, action];
+    redraw(updated);
+    return updated;
+  });
 
-    setHistory((previous) => {
-      const updated = [...previous, action];
-      redraw(updated);
-      return updated;
-    });
-  }
+// Record the time when drawing is sent
+action.sentAt = Date.now();
 
-  function undo() {
-    setHistory((previous) => {
-      const updated = [...previous];
-      const lastAction = [...updated].reverse().find(
-        (action) => !action.isDeleted
-      );
+// Send the drawing to the backend
+socket.emit('draw', action);
+}
 
-      if (lastAction) {
-        lastAction.isDeleted = true;
-      }
+function undo() {
+  const lastAction = [...history].reverse().find(
+    (action) => !action.isDeleted
+  );
 
-      redraw(updated);
-      return updated;
-    });
-  }
+  if (!lastAction) return;
+socket.emit('undo', lastAction);
+
+  // Save the deleted stroke for Redo
+  setRedoStack((previous) => [...previous, lastAction]);
+
+  // Delete the stroke locally
+  setHistory((previous) => {
+    const updated = previous.map((action) =>
+      action.id === lastAction.id
+        ? { ...action, isDeleted: true }
+        : action
+    );
+
+    redraw(updated);
+    return updated;
+  });
+}
+
+function redo() {
+  const lastUndoneAction = redoStack[redoStack.length - 1];
+
+  if (!lastUndoneAction) return;
+  socket.emit('redo', lastUndoneAction.id);
+
+  // Remove the stroke from the Redo Stack
+  setRedoStack((previous) => previous.slice(0, -1));
+
+  // Restore the stroke
+  setHistory((previous) => {
+    const updated = previous.map((action) =>
+      action.id === lastUndoneAction.id
+        ? { ...action, isDeleted: false }
+        : action
+    );
+
+    redraw(updated);
+    return updated;
+  });
+}
 
   function clearCanvas() {
-    setHistory((previous) => {
-      const updated = previous.map((action) => ({
-        ...action,
-        isDeleted: true,
-      }));
+    setRedoStack([]);
+  setHistory((previous) => {
+    const updated = previous.map((action) => ({
+      ...action,
+      isDeleted: true,
+    }));
 
-      redraw(updated);
-      return updated;
-    });
-  }
+    redraw(updated);
+    return updated;
+  });
+
+  socket.emit('clear');
+}
 
   return (
     <main className="app">
@@ -172,6 +331,7 @@ function App() {
           />
 
           <button onClick={undo}>Undo</button>
+          <button onClick={redo}>Redo</button>
           <button onClick={clearCanvas}>Clear all</button>
         </div>
 
