@@ -6,9 +6,27 @@ const { createClient } = require("redis");
 const { createAdapter } = require("@socket.io/redis-adapter");
 const pubClient = createClient({
   url: "redis://127.0.0.1:6379",
+  socket: {
+    reconnectStrategy: (retries) => {
+  return Math.min((retries + 1) * 1000, 5000);
+},
+  },
+});
+const subClient = pubClient.duplicate();
+pubClient.on("error", (error) => {
+  console.error("Redis Publisher Error:", error.message);
 });
 
-const subClient = pubClient.duplicate();
+subClient.on("error", (error) => {
+  console.error("Redis Subscriber Error:", error.message);
+});
+pubClient.on("ready", () => {
+  console.log("Redis Publisher is ready!");
+});
+
+subClient.on("ready", () => {
+  console.log("Redis Subscriber is ready!");
+});
 fastify.get("/", async (request, reply) => {
   return { message: "Collaborative Canvas Server is running!" };
 });
@@ -17,10 +35,14 @@ const start = async () => {
   try {
         await pool.query("SELECT 1");
     console.log("PostgreSQL connected successfully!");
-    await Promise.all([
+await Promise.all([
   pubClient.connect(),
   subClient.connect(),
 ]);
+
+if (!pubClient.isReady || !subClient.isReady) {
+  throw new Error("Redis clients are not ready!");
+}
 
 console.log("Redis connected successfully!");
     const PORT = Number(process.env.PORT) || 3001;
