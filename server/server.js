@@ -5,7 +5,7 @@ const pool = require("./db");
 const { createClient } = require("redis");
 const { createAdapter } = require("@socket.io/redis-adapter");
 const pubClient = createClient({
-  url: "redis://127.0.0.1:6379",
+  url: process.env.REDIS_URL || "redis://127.0.0.1:6379",
   socket: {
     reconnectStrategy: (retries) => {
   return Math.min((retries + 1) * 1000, 5000);
@@ -31,6 +31,32 @@ fastify.get("/", async (request, reply) => {
   return { message: "Collaborative Canvas Server is running!" };
 });
 
+fastify.get("/health", async (request, reply) => {
+  const health = {
+    status: "ok",
+    postgres: "connected",
+    redis: "connected",
+  };
+
+  try {
+    await pool.query("SELECT 1");
+  } catch (error) {
+    health.status = "unhealthy";
+    health.postgres = "disconnected";
+  }
+
+  if (!pubClient.isReady || !subClient.isReady) {
+    health.status = "unhealthy";
+    health.redis = "disconnected";
+  }
+
+  if (health.status === "unhealthy") {
+    return reply.code(503).send(health);
+  }
+
+  return reply.code(200).send(health);
+});
+
 const start = async () => {
   try {
         await pool.query("SELECT 1");
@@ -52,7 +78,7 @@ await fastify.listen({ port: PORT, host: "0.0.0.0" });
 
     const io = new Server(fastify.server, {
       cors: {
-        origin: true,
+        origin: process.env.FRONTEND_URL || "http://localhost:5173",
         methods: ["GET", "POST"],
       },
     });
@@ -269,6 +295,41 @@ socket.on("clear", async () => {
   });
 });
     console.log("Socket.IO is ready!");
+
+    // Graceful Server Shutdown
+    const shutdown = async (signal) => {
+      fastify.log.info(`${signal} received. Starting graceful shutdown...`);
+
+      try {
+        // Disconnect all connected users
+        io.disconnectSockets(true);
+
+        // Close Fastify server
+        await fastify.close();
+
+        // Close Redis connections
+        if (pubClient.isOpen) {
+          await pubClient.quit();
+        }
+
+        if (subClient.isOpen) {
+          await subClient.quit();
+        }
+
+        // Close PostgreSQL connection pool
+        await pool.end();
+
+        fastify.log.info("Graceful shutdown completed successfully!");
+      } catch (error) {
+        fastify.log.error(error);
+        process.exitCode = 1;
+      }
+    };
+
+    // Handle terminal stop and system shutdown signals
+    process.once("SIGINT", () => shutdown("SIGINT"));
+    process.once("SIGTERM", () => shutdown("SIGTERM"));
+
   } catch (error) {
     fastify.log.error(error);
     process.exit(1);

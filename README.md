@@ -118,3 +118,44 @@ GitHub: [github.com/gurleenkaur610](https://github.com/gurleenkaur610)
 ---
 
 ⭐ If you find this project interesting, feel free to explore the repository!
+
+## Production Readiness
+
+### Health Monitoring
+The backend provides a health endpoint:
+
+GET /health
+
+It checks PostgreSQL and Redis connectivity.
+- HTTP 200: Both services are connected.
+- HTTP 503: One or more services are unavailable.
+
+### Graceful Shutdown
+The backend handles SIGINT and SIGTERM signals. It disconnects connected users and closes the Fastify server, Redis clients, and PostgreSQL connection pool.
+
+### Environment Configuration
+Configure the following variables in the backend environment:
+
+| Variable | Purpose |
+|---|---|
+| PORT | Backend server port |
+| FRONTEND_URL | Allowed frontend origin |
+| REDIS_URL | Redis connection URL |
+| DB_HOST | PostgreSQL host |
+| DB_PORT | PostgreSQL port |
+| DB_NAME | Database name |
+| DB_USER | Database username |
+| DB_PASSWORD | Database password |
+
+Never commit `.env` files or expose credentials in the repository.
+
+### Deployment Notes
+Before deployment:
+1. Provision PostgreSQL and Redis services.
+2. Configure all environment variables on the hosting platform.
+3. Set FRONTEND_URL to the deployed frontend's origin.
+4. Configure the frontend to connect to the deployed backend.
+5. Verify the backend using `/health`.
+6. Test drawing synchronization, persistence, and reconnection.
+
+The application is prepared for deployment configuration; hosting and live deployment are separate steps.
