@@ -1,6 +1,10 @@
-# Real-Time Collaborative Canvas
+# 🎨 Real-Time Collaborative Canvas
 
 A real-time collaborative drawing platform that allows multiple users to draw together in shared rooms, with synchronized drawing actions, undo/redo functionality, persistent storage, and horizontally scalable WebSocket communication.
+
+## 🖥️ Application Preview
+
+![Collaborative Canvas - Main Interface](screenshots/canvas-main.webp)
 
 ## 🚀 Tech Stack
 
@@ -39,23 +43,24 @@ A real-time collaborative drawing platform that allows multiple users to draw to
 - Input validation and error handling
 - Client reconnection and drawing recovery
 
-## 🏗️ Architecture
+## 🏗️ System Architecture
 
 ```text
-React + TypeScript Frontend
-          |
-          | Socket.IO
-          |
-     Node.js Backend
-       /         \
-      /           \
-PostgreSQL       Redis
- Database       Pub/Sub
-                    |
-              Socket.IO
-                Adapter
-                    |
-             Backend Instances
+             React + TypeScript
+                  Frontend
+                     |
+                  Socket.IO
+                     |
+              Node.js Backend
+                /          \
+               /            \
+        PostgreSQL          Redis
+         Database           Pub/Sub
+                               |
+                         Socket.IO
+                           Adapter
+                               |
+                      Backend Instances
 ```
 
 ## 📊 Performance & Load Testing
@@ -109,3 +114,7 @@ To build a scalable real-time collaborative drawing system using event-driven co
 **Gurleen Kaur**
 
 GitHub: [github.com/gurleenkaur610](https://github.com/gurleenkaur610)
+
+---
+
+⭐ If you find this project interesting, feel free to explore the repository!
