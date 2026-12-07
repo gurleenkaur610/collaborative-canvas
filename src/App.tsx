@@ -19,7 +19,10 @@ type DrawAction = {
 const serverPort =
   new URLSearchParams(window.location.search).get('server') || '3001';
 
-const socket = io(`http://localhost:${serverPort}`, {
+const serverUrl =
+  import.meta.env.VITE_SERVER_URL || `http://localhost:${serverPort}`;
+
+const socket = io(serverUrl, {
   autoConnect: false,
 });
 const roomId =
