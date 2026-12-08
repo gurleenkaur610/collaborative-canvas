@@ -1,4 +1,11 @@
 # 🎨 Real-Time Collaborative Canvas
+## 🚀 Live Demo
+
+- **Live Application:** https://collaborative-canvas-seven-sigma.vercel.app/
+- **Backend Health:** https://collaborative-canvas-api.onrender.com/health
+- **GitHub Repository:** https://github.com/gurleenkaur610/collaborative-canvas
+
+Open the application in two browser windows to experience real-time collaboration.
 
 A real-time collaborative drawing platform that allows multiple users to draw together in shared rooms, with synchronized drawing actions, undo/redo functionality, persistent storage, and horizontally scalable WebSocket communication.
 
@@ -149,13 +156,21 @@ Configure the following variables in the backend environment:
 
 Never commit `.env` files or expose credentials in the repository.
 
-### Deployment Notes
-Before deployment:
-1. Provision PostgreSQL and Redis services.
-2. Configure all environment variables on the hosting platform.
-3. Set FRONTEND_URL to the deployed frontend's origin.
-4. Configure the frontend to connect to the deployed backend.
-5. Verify the backend using `/health`.
-6. Test drawing synchronization, persistence, and reconnection.
+### Deployment
 
-The application is prepared for deployment configuration; hosting and live deployment are separate steps.
+The application is deployed using the following services:
+
+| Component | Hosting Platform |
+|---|---|
+| Frontend | Vercel |
+| Backend | Render |
+| PostgreSQL | Neon |
+| Redis | Upstash |
+
+The frontend connects to the deployed backend using the `VITE_SERVER_URL` environment variable.
+
+The backend uses environment variables for database, Redis, and frontend configuration.
+
+The backend health endpoint can be used to verify PostgreSQL and Redis connectivity.
+
+**Note:** The Render free-tier service may sleep after inactivity, so the first request after a period of inactivity can take longer.
